@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: janlunar }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/janlunar
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/janlunar_test
+      AUTH_SECRET: ci-secret-0123456789-0123456789-abcdefgh
+      NEXT_PUBLIC_SITE_URL: http://localhost:3100
+      STORAGE_DRIVER: local
+      AI_PROVIDER: none
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - name: Prepare databases
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c 'CREATE DATABASE janlunar_test;'
+          npx prisma migrate deploy
+          DATABASE_URL=$TEST_DATABASE_URL npx prisma migrate deploy
+          npm run db:seed
+      - run: npm run test:integration
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

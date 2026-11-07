@@ -1,0 +1,173 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Janlunar Industries - core infrastructure (media bucket + CDN, PostgreSQL, secrets, Amplify compute role,
+  monitoring and budget). The Next.js app itself is hosted by AWS Amplify Hosting (connected to GitHub).
+
+Parameters:
+  EnvName: { Type: String, AllowedValues: [prod, dev], Default: prod }
+  DbUsername: { Type: String, Default: janlunar }
+  DbInstanceClass: { Type: String, Default: db.t4g.micro }
+  BudgetEmail: { Type: String, Description: Email for billing alerts }
+  MonthlyBudgetUsd: { Type: Number, Default: 50 }
+  SiteOrigin: { Type: String, Default: https://janlunarindustries.com }
+
+Resources:
+  # ---------- Media storage ----------
+  MediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub janlunar-media-${EnvName}-${AWS::AccountId}
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      BucketEncryption: { ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 } }] }
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [POST, GET, HEAD]
+            AllowedOrigins: [!Ref SiteOrigin, "https://www.janlunarindustries.com"]
+            AllowedHeaders: ["*"]
+            MaxAge: 3000
+      LifecycleConfiguration:
+        Rules:
+          - Id: AbortIncompleteUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 2 }
+
+  MediaOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig: { Name: !Sub janlunar-media-oac-${EnvName}, OriginAccessControlOriginType: s3, SigningBehavior: always, SigningProtocol: sigv4 }
+
+  MediaCdn:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Janlunar public media (only the public/ prefix is reachable)
+        PriceClass: PriceClass_100
+        Origins:
+          - Id: media
+            DomainName: !GetAtt MediaBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt MediaOAC.Id
+            S3OriginConfig: { OriginAccessIdentity: "" }
+            OriginPath: ""
+        DefaultCacheBehavior:
+          TargetOriginId: media
+          ViewerProtocolPolicy: redirect-to-https
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
+          Compress: true
+        CacheBehaviors: []
+
+  MediaBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref MediaBucket
+      PolicyDocument:
+        Statement:
+          - Sid: CloudFrontReadPublicPrefixOnly
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub ${MediaBucket.Arn}/public/*
+            Condition: { StringEquals: { AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${MediaCdn}" } }
+
+  # ---------- Database ----------
+  DbSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub janlunar/${EnvName}/db
+      GenerateSecretString: { SecretStringTemplate: !Sub '{"username":"${DbUsername}"}', GenerateStringKey: password, PasswordLength: 32, ExcludePunctuation: true }
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBInstanceIdentifier: !Sub janlunar-${EnvName}
+      Engine: postgres
+      EngineVersion: "16"
+      DBInstanceClass: !Ref DbInstanceClass
+      AllocatedStorage: "20"
+      StorageType: gp3
+      StorageEncrypted: true
+      DBName: janlunar
+      MasterUsername: !Sub "{{resolve:secretsmanager:${DbSecret}:SecretString:username}}"
+      MasterUserPassword: !Sub "{{resolve:secretsmanager:${DbSecret}:SecretString:password}}"
+      BackupRetentionPeriod: 7
+      PubliclyAccessible: true # Amplify SSR compute is not in your VPC; restrict with the security group / rotate creds. See docs.
+      EnablePerformanceInsights: false
+      MultiAZ: false
+
+  # ---------- App runtime role (Amplify SSR compute role) ----------
+  AmplifyComputeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub janlunar-amplify-compute-${EnvName}
+      AssumeRolePolicyDocument:
+        Statement: [{ Effect: Allow, Principal: { Service: amplify.amazonaws.com }, Action: sts:AssumeRole }]
+      Policies:
+        - PolicyName: janlunar-runtime
+          PolicyDocument:
+            Statement:
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
+                Resource: !Sub ${MediaBucket.Arn}/*
+              - Effect: Allow
+                Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
+                Resource: "*"
+              - Effect: Allow
+                Action: [ses:SendEmail, ses:SendRawEmail]
+                Resource: "*"
+
+  # ---------- Monitoring & cost ----------
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription: [{ Protocol: email, Endpoint: !Ref BudgetEmail }]
+
+  DbCpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: RDS CPU above 80% for 15 minutes
+      Namespace: AWS/RDS
+      MetricName: CPUUtilization
+      Dimensions: [{ Name: DBInstanceIdentifier, Value: !Ref Database }]
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      Threshold: 80
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Ref AlertsTopic]
+
+  DbStorageAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: RDS free storage below 2 GB
+      Namespace: AWS/RDS
+      MetricName: FreeStorageSpace
+      Dimensions: [{ Name: DBInstanceIdentifier, Value: !Ref Database }]
+      Statistic: Minimum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 2000000000
+      ComparisonOperator: LessThanThreshold
+      AlarmActions: [!Ref AlertsTopic]
+
+  MonthlyBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub janlunar-${EnvName}-monthly
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref MonthlyBudgetUsd, Unit: USD }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+        - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100 }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+
+Outputs:
+  MediaBucketName: { Value: !Ref MediaBucket, Description: Set as S3_BUCKET }
+  MediaCdnUrl: { Value: !Sub "https://${MediaCdn.DomainName}", Description: Set as S3_PUBLIC_URL (or map media.janlunarindustries.com to it) }
+  DatabaseEndpoint: { Value: !GetAtt Database.Endpoint.Address }
+  DbSecretArn: { Value: !Ref DbSecret }
+  AmplifyComputeRoleArn: { Value: !GetAtt AmplifyComputeRole.Arn, Description: Attach as the Amplify app compute role }
