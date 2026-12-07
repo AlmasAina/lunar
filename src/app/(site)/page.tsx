@@ -10,6 +10,11 @@ import { SmartImage } from "@/components/ui/SmartImage";
 import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/ui/Reveal";
 import { LogoMark } from "@/components/ui/Logo";
+import { CountUp, Parallax, SplitWords, Tilt } from "@/components/ui/Motion";
+import { FaqAccordion } from "@/components/site/FaqAccordion";
+import { JsonLd } from "@/components/ui/JsonLd";
+import { faqLd } from "@/server/seo/jsonld";
+import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +30,7 @@ export default async function HomePage() {
     listFeaturedProducts(8),
     listLivePosts({ perPage: 3 }),
   ]);
+  const faqs = home.faq.show ? await prisma.faq.findMany({ where: { published: true }, orderBy: { sortOrder: "asc" }, take: 8 }) : [];
   const h = home;
   const visibleCats = categories.filter((c) => c.productCount > 0);
 
@@ -33,12 +39,13 @@ export default async function HomePage() {
       {/* HERO */}
       <section className="relative overflow-hidden bg-ink-950 text-white">
         <div className="grid-bg absolute inset-0" />
-        <div className="absolute -left-40 top-20 h-[500px] w-[500px] rounded-full bg-brand-500/15 blur-[120px]" />
+        <Parallax speed={0.25} className="pointer-events-none absolute -left-40 top-20"><div className="h-[500px] w-[500px] rounded-full bg-brand-500/15 blur-[120px]" /></Parallax>
+        <Parallax speed={-0.1} className="pointer-events-none absolute right-10 top-10"><div className="h-64 w-64 rounded-full bg-brand-600/10 blur-[90px]" /></Parallax>
         <div className="container relative grid items-center gap-12 py-16 md:py-24 lg:grid-cols-2 lg:py-28">
           <div className="animate-fade-up">
             <p className="eyebrow">{h.hero.eyebrow}</p>
             <h1 className="mt-5 text-4xl font-black leading-[1.05] text-white sm:text-5xl lg:text-6xl xl:text-7xl">
-              {h.hero.title} <span className="bg-gradient-to-r from-brand-400 to-brand-600 bg-clip-text text-transparent">{h.hero.highlight}</span>
+              <SplitWords text={h.hero.title} /> <SplitWords text={h.hero.highlight} delay={h.hero.title.split(" ").length * 70 + 80} className="bg-gradient-to-r from-brand-400 to-brand-600 bg-clip-text text-transparent [&_span]:bg-gradient-to-r [&_span]:from-brand-400 [&_span]:to-brand-600 [&_span]:bg-clip-text" />
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-300">{h.hero.description}</p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -48,13 +55,14 @@ export default async function HomePage() {
             {h.hero.stats.length > 0 && (
               <dl className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-white/10 pt-8">
                 {h.hero.stats.map((s) => (
-                  <div key={s.label}><dt className="sr-only">{s.label}</dt><dd className="font-display text-3xl font-black text-white">{s.value}</dd><p className="mt-1 text-xs text-ink-400">{s.label}</p></div>
+                  <div key={s.label}><dt className="sr-only">{s.label}</dt><dd className="font-display text-3xl font-black text-white"><CountUp value={s.value} /></dd><p className="mt-1 text-xs text-ink-400">{s.label}</p></div>
                 ))}
               </dl>
             )}
           </div>
           <div className="relative animate-fade-up [animation-delay:150ms]">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border border-white/10 bg-ink-900 shadow-2xl sm:aspect-[5/5]">
+            <div aria-hidden className="absolute -inset-6 -z-0 rounded-[2.5rem] border border-dashed border-brand-500/30 animate-spin-slow" />
+            <div className="relative aspect-[4/5] animate-float-slow overflow-hidden rounded-[2rem] border border-white/10 bg-ink-900 shadow-2xl sm:aspect-[5/5]">
               <SmartImage src={h.hero.image || featured[0]?.media[0]?.url} alt={h.hero.image ? `${h.hero.title} ${h.hero.highlight}` : featured[0]?.media[0]?.alt || "Janlunar Industries products"} priority sizes="(max-width: 1024px) 100vw, 50vw" />
               <div className="absolute inset-0 bg-gradient-to-t from-ink-950/80 via-transparent" />
               {featured[0] && (
@@ -65,7 +73,7 @@ export default async function HomePage() {
                 </Link>
               )}
             </div>
-            <div className="absolute -right-3 -top-3 hidden rounded-2xl bg-brand-500 px-5 py-4 shadow-glow sm:block">
+            <div className="absolute -right-3 -top-3 hidden animate-float rounded-2xl bg-brand-500 px-5 py-4 shadow-glow sm:block">
               <p className="font-display text-2xl font-black">OEM</p><p className="text-xs font-semibold">Custom manufacturing</p>
             </div>
           </div>
@@ -119,7 +127,7 @@ export default async function HomePage() {
           <div className="container">
             <Reveal className="text-center"><p className="eyebrow justify-center">Featured</p><h2 className="section-title mt-3">{h.featured.title}</h2><p className="mx-auto mt-3 max-w-2xl text-ink-500">{h.featured.subtitle}</p></Reveal>
             <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {featured.map((p, i) => <Reveal key={p.id} delay={(i % 4) * 70}><ProductCard product={p} /></Reveal>)}
+              {featured.map((p, i) => <Reveal key={p.id} delay={(i % 4) * 70}><Tilt className="h-full rounded-2xl"><ProductCard product={p} /></Tilt></Reveal>)}
             </div>
           </div>
         </section>
@@ -171,6 +179,32 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* PROCESS */}
+      {h.process.steps.length > 0 && (
+        <section className="section relative overflow-hidden bg-ink-950 text-white">
+          <div className="grid-bg absolute inset-0" />
+          <div className="container relative">
+            <Reveal className="mx-auto max-w-2xl text-center"><p className="eyebrow justify-center">How it works</p><h2 className="section-title mt-3 text-white">{h.process.title}</h2><p className="mt-3 text-ink-300">{h.process.subtitle}</p></Reveal>
+            <Reveal className="relative mt-14">
+              <svg aria-hidden className="absolute left-0 right-0 top-8 hidden h-2 w-full lg:block" preserveAspectRatio="none" viewBox="0 0 100 2"><line x1="5" y1="1" x2="95" y2="1" stroke="#F26B1D" strokeWidth=".4" strokeDasharray="100" strokeDashoffset="100" className="animate-draw" /></svg>
+              <ol className="stagger relative grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+                {h.process.steps.map((st, i) => (
+                  <li key={i} className="text-center" style={{ animationDelay: `${i * 150}ms` }}>
+                    <span className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-500 text-white shadow-glow">
+                      <span className="absolute inset-0 rounded-2xl bg-brand-500 animate-pulse-ring" style={{ animationDelay: `${i * 400}ms` }} />
+                      <Icon name={st.icon} className="relative h-7 w-7" />
+                    </span>
+                    <p className="mt-4 font-display text-xs font-black tracking-widest text-brand-400">STEP {i + 1}</p>
+                    <h3 className="mt-1 text-lg font-bold text-white">{st.title}</h3>
+                    <p className="mt-1 text-sm text-ink-400">{st.description}</p>
+                  </li>
+                ))}
+              </ol>
+            </Reveal>
+          </div>
+        </section>
+      )}
+
       {/* CUSTOM CTA */}
       <section className="pb-16 md:pb-24">
         <div className="container">
@@ -204,7 +238,7 @@ export default async function HomePage() {
               <Reveal key={it.label} delay={i * 70}>
                 <div className="flex h-full items-start gap-4 rounded-2xl bg-white p-6 shadow-card">
                   <CheckCircle2 className="mt-1 h-6 w-6 shrink-0 text-brand-500" />
-                  <div><p className="font-display text-2xl font-black">{it.value}</p><p className="mt-1 text-sm text-ink-500">{it.label}</p></div>
+                  <div><p className="font-display text-2xl font-black"><CountUp value={it.value} /></p><p className="mt-1 text-sm text-ink-500">{it.label}</p></div>
                 </div>
               </Reveal>
             ))}
@@ -227,6 +261,22 @@ export default async function HomePage() {
           )}
         </div>
       </section>
+
+      {/* FAQ */}
+      {faqs.length > 0 && (
+        <section className="section">
+          <div className="container grid gap-12 lg:grid-cols-[1fr_1.4fr]">
+            <Reveal>
+              <p className="eyebrow">FAQ</p>
+              <h2 className="section-title mt-3">{h.faq.title}</h2>
+              <p className="mt-4 text-ink-500">Can&apos;t find your answer? Ask our assistant or contact our sales team.</p>
+              <Link href="/contact" className="btn-dark mt-6">Contact sales <ArrowRight className="h-4 w-4" /></Link>
+            </Reveal>
+            <Reveal delay={100}><FaqAccordion items={faqs.map((f) => ({ q: f.question, a: f.answer }))} /></Reveal>
+          </div>
+          <JsonLd data={faqLd(faqs)} />
+        </section>
+      )}
 
       {/* BLOG */}
       {posts.items.length > 0 && (

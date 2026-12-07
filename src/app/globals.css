@@ -17,7 +17,7 @@
 
 @layer components {
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60; }
-  .btn-primary { @apply btn bg-brand-500 text-white shadow-[0_8px_24px_-8px_rgba(242,107,29,.7)] hover:-translate-y-0.5 hover:bg-brand-600; }
+  .btn-primary { @apply btn relative overflow-hidden bg-brand-500 text-white shadow-[0_8px_24px_-8px_rgba(242,107,29,.7)] hover:-translate-y-0.5 hover:bg-brand-600; }
   .btn-dark { @apply btn bg-ink-900 text-white hover:bg-ink-700; }
   .btn-outline { @apply btn border border-ink-200 bg-white text-ink-900 hover:border-brand-500 hover:text-brand-600; }
   .btn-ghost-light { @apply btn border border-white/20 bg-white/5 text-white backdrop-blur hover:border-brand-400 hover:bg-white/10; }
@@ -45,3 +45,15 @@
 
 .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); }
 .reveal.is-visible { opacity: 1; transform: none; }
+
+/* shine sweep on primary buttons */
+.btn-primary::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); transform: translateX(-120%) skewX(-20deg); pointer-events: none; }
+.btn-primary:hover::after { animation: shine .9s ease; }
+@keyframes shine { to { transform: translateX(320%) skewX(-20deg); } }
+/* pointer tilt with glare */
+.tilt { transition: transform .25s ease; transform-style: preserve-3d; position: relative; }
+.tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(500px circle at var(--gx,50%) var(--gy,50%), rgba(242,107,29,.16), transparent 40%); }
+.tilt:hover::after { opacity: 1; }
+/* staggered children of a revealed container */
+.reveal.is-visible .stagger > * { animation: fade-up .7s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }

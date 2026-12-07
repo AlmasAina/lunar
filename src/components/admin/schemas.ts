@@ -36,6 +36,8 @@ export const HOME_SECTIONS: Section[] = [
     key: "testimonials", title: "Testimonials", description: "Only add genuine testimonials you have permission to publish. The section is hidden when empty.",
     fields: [{ key: "title", label: "Title", type: "text" }, { key: "items", label: "Testimonials", type: "list", itemLabel: "Testimonial", fields: [{ key: "quote", label: "Quote", type: "textarea" }, { key: "name", label: "Name", type: "text" }, { key: "role", label: "Role", type: "text" }, { key: "company", label: "Company", type: "text" }] }],
   },
+  { key: "process", title: "How it works (process steps)", fields: [{ key: "title", label: "Title", type: "text" }, { key: "subtitle", label: "Subtitle", type: "text" }, { key: "steps", label: "Steps", type: "list", itemLabel: "Step", fields: iconItem }] },
+  { key: "faq", title: "FAQ section", description: "Questions are managed under AI Chatbot → FAQs.", fields: [{ key: "title", label: "Title", type: "text" }, { key: "show", label: "Show FAQ section on homepage", type: "boolean" }] },
   { key: "blog", title: "Latest blogs section", fields: [{ key: "title", label: "Title", type: "text" }, { key: "subtitle", label: "Subtitle", type: "text" }] },
 ];
 

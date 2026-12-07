@@ -196,3 +196,30 @@ test.describe("admin", () => {
     expect((await request.get(href!)).status()).toBe(401);
   });
 });
+
+test.describe("admin productivity", () => {
+  test("dashboard charts, CSV export, duplicate and bulk actions", async ({ page }) => {
+    await login(page);
+    await expect(page.getByRole("img", { name: /Bar chart: \d+ inquiries/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: "Inquiries by status" })).toBeVisible();
+
+    const csv = await page.request.get("/api/admin/inquiries/export");
+    expect(csv.headers()["content-type"]).toContain("text/csv");
+    expect((await csv.text()).split("\r\n")[0]).toContain('"Reference"');
+
+    await page.goto("/admin/products?q=Hex%20Bolts");
+    await page.getByRole("button", { name: "Copy" }).first().click();
+    await expect(page).toHaveURL(/\/admin\/products\/c[a-z0-9]+$/);
+    await expect(page.getByTestId("product-name")).toHaveValue(/\(copy\)$/);
+    await expect(page.getByTestId("product-published")).not.toBeChecked();
+
+    await page.goto("/admin/products?q=%28copy%29");
+    await page.getByRole("checkbox", { name: "Select all" }).check();
+    await page.getByTestId("bulk-bar").getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(page.getByText(/products updated/)).toBeVisible();
+    page.once("dialog", (d) => d.accept());
+    await page.getByRole("checkbox", { name: "Select all" }).check();
+    await page.getByTestId("bulk-bar").getByRole("button", { name: "Delete" }).click();
+    await expect(page.getByText("No products found")).toBeVisible();
+  });
+});

@@ -127,6 +127,18 @@ export const defaultHome = {
     title: "What our clients say",
     items: [] as { quote: string; name: string; role: string; company: string }[],
   },
+  process: {
+    title: "From inquiry to delivery",
+    subtitle: "A clear, five-step process for every custom order",
+    steps: [
+      { icon: "package", title: "Share requirements", description: "Send your product, quantity, logo and specifications through our quote form." },
+      { icon: "ruler", title: "Quotation & design", description: "We confirm materials, branding method and send a detailed quotation." },
+      { icon: "badge", title: "Sample approval", description: "Pre-production samples or digital mock-ups for your sign-off." },
+      { icon: "factory", title: "Production & QC", description: "Manufacturing with in-line and final quality inspections." },
+      { icon: "truck", title: "Packing & dispatch", description: "Export packing, documentation and hand-over to your forwarder." },
+    ] as IconItem[],
+  },
+  faq: { title: "Frequently asked questions", show: true },
   blog: { title: "Insights & Guides", subtitle: "Practical knowledge for procurement and operations teams" },
 };
 

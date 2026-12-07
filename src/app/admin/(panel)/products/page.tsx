@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Plus, Search, Pencil, ExternalLink, Sparkles } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { PageHeader } from "@/components/admin/AdminShell";
-import { ToggleFlag, DeleteButton } from "@/components/admin/RowActions";
+import { ProductTable } from "@/components/admin/ProductTable";
 import { formatNumber, formatDate } from "@/lib/utils";
 
 type SP = Promise<{ q?: string; status?: string; category?: string }>;
@@ -29,39 +29,11 @@ export default async function AdminProducts({ searchParams }: { searchParams: SP
         <select name="category" defaultValue={sp.category || ""} className="input w-auto"><option value="">All categories</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         <button className="btn-dark">Filter</button>
       </form>
-      <div className="card overflow-x-auto">
-        <table className="w-full min-w-[860px] text-sm">
-          <thead className="border-b border-ink-100 bg-ink-50 text-left text-xs uppercase tracking-wider text-ink-500">
-            <tr><th className="px-4 py-3">Product</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Quantity / MOQ</th><th className="px-4 py-3">Published</th><th className="px-4 py-3">Featured</th><th className="px-4 py-3">Updated</th><th className="px-4 py-3 text-right">Actions</th></tr>
-          </thead>
-          <tbody className="divide-y divide-ink-100">
-            {products.length === 0 && <tr><td colSpan={7} className="px-4 py-16 text-center text-ink-500">No products found. <Link href="/admin/products/new" className="font-semibold text-brand-600">Add your first product</Link>.</td></tr>}
-            {products.map((p) => (
-              <tr key={p.id} className="hover:bg-ink-50/60" data-testid="product-row">
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {p.media[0] ? <img src={p.media[0].url} alt="" className="h-11 w-11 rounded-lg object-cover" /> : <span className="h-11 w-11 rounded-lg bg-ink-100" />}
-                    <div className="min-w-0"><Link href={`/admin/products/${p.id}`} className="font-semibold hover:text-brand-600">{p.name}</Link><p className="truncate text-xs text-ink-400">/products/{p.slug} · {p._count.media} media{p.customizationEnabled && <> · <Sparkles className="inline h-3 w-3 text-brand-500" /> custom</>}</p></div>
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-ink-600">{p.category?.name || <span className="text-ink-400">—</span>}</td>
-                <td className="px-4 py-3 text-ink-600">{p.availableQuantity !== null ? formatNumber(p.availableQuantity) : p.quantityNote || "—"}{p.moq ? <span className="block text-xs text-ink-400">MOQ {formatNumber(p.moq)}</span> : null}</td>
-                <td className="px-4 py-3"><ToggleFlag url={`/api/admin/products/${p.id}`} field="published" value={p.published} labels={["Published — click to unpublish", "Draft — click to publish"]} /></td>
-                <td className="px-4 py-3"><ToggleFlag url={`/api/admin/products/${p.id}`} field="featured" value={p.featured} labels={["Featured", "Not featured"]} /></td>
-                <td className="px-4 py-3 text-xs text-ink-500">{formatDate(p.updatedAt)}</td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center justify-end gap-1">
-                    <Link href={`/admin/products/${p.id}`} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold hover:bg-ink-100"><Pencil className="h-3.5 w-3.5" />Edit</Link>
-                    <Link href={p.published ? `/products/${p.slug}` : `/api/admin/preview?type=product&slug=${p.slug}`} target="_blank" className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold hover:bg-ink-100"><ExternalLink className="h-3.5 w-3.5" />{p.published ? "View" : "Preview"}</Link>
-                    <DeleteButton url={`/api/admin/products/${p.id}`} confirmText={`Delete “${p.name}”? This cannot be undone.`} />
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ProductTable rows={products.map((p) => ({
+        id: p.id, name: p.name, slug: p.slug, image: p.media[0]?.url || null, category: p.category?.name || null,
+        qty: p.availableQuantity !== null ? formatNumber(p.availableQuantity) : p.quantityNote || "—", moq: p.moq ? formatNumber(p.moq) : "",
+        published: p.published, featured: p.featured, custom: p.customizationEnabled, media: p._count.media, updated: formatDate(p.updatedAt),
+      }))} />
     </>
   );
 }

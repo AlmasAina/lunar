@@ -2,6 +2,7 @@ import { draftMode } from "next/headers";
 import Link from "next/link";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
+import { ScrollProgress } from "@/components/ui/Motion";
 import { FloatingActions } from "@/components/site/FloatingActions";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { cachedSettings, cachedCategories } from "@/server/cached";
@@ -26,7 +27,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </div>
       )}
       <Header categories={cats} announcement={s.site.showAnnouncement ? s.site.announcement : ""} phone={s.contact.phone} email={s.contact.email} />
-      <main id="main">{children}</main>
+      <ScrollProgress />
+      <main id="main" className="animate-page-in">{children}</main>
       <Footer about={s.site.footerAbout} contact={s.contact} social={s.social} categories={cats} />
       <FloatingActions
         chatEnabled={s.chatbot.enabled} welcome={s.chatbot.welcomeMessage} suggestions={s.chatbot.suggestedQuestions}

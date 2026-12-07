@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, Paperclip, Bot } from "lucide-react";
+import { Search, Paperclip, Bot, Download } from "lucide-react";
 import type { Prisma, InquiryStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { PageHeader } from "@/components/admin/AdminShell";
@@ -27,7 +27,7 @@ export default async function Inquiries({ searchParams }: { searchParams: SP }) 
   );
   return (
     <>
-      <PageHeader title="Inquiries" description="Quotation requests, chatbot quotes and contact messages." />
+      <PageHeader title="Inquiries" description="Quotation requests, chatbot quotes and contact messages." actions={<a href={`/api/admin/inquiries/export${sp.status && sp.status !== "pending" ? `?status=${sp.status}` : ""}`} className="btn-outline" data-testid="export-csv"><Download className="h-4 w-4" />Export CSV</a>} />
       <div className="card mb-4 flex flex-wrap items-center gap-1 p-2">
         {tab("All", {}, !sp.status)}
         {STATUSES.map((s) => tab(`${s.replace("_", " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase())} (${count(s)})`, { status: s }, sp.status === s))}

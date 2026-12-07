@@ -95,3 +95,12 @@ describe("validation", () => {
     expect(contactInputSchema.safeParse({ name: "Al", email: "a@b.co", subject: "Hi", message: "long enough message" }).success).toBe(true);
   });
 });
+
+import { csvCell } from "@/lib/csv";
+describe("csv export", () => {
+  it("quotes cells and blocks formula injection", () => {
+    expect(csvCell('say "hi"')).toBe('"say ""hi"""');
+    expect(csvCell("=HYPERLINK(1)")).toBe(`"'=HYPERLINK(1)"`);
+    expect(csvCell(null)).toBe('""');
+  });
+});
