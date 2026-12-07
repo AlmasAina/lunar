@@ -3,6 +3,15 @@
 How to use: copy a prompt into your AI image tool (Midjourney, DALL·E / ChatGPT, Ideogram, Firefly, Leonardo…), generate, then **download and rename the file exactly as shown**.
 Upload in **Admin → Media Library**, then select it in the place listed. Use JPG, keep each file under ~2 MB.
 
+
+## Realism add-on (recommended)
+
+Replace the standard ending with this to get photographs that look real, not AI-rendered:
+
+> Shot on a Canon EOS R5 with a 50mm f/1.8 lens (use 24mm for wide factory shots, 100mm macro for close-ups), natural real-world lighting, true-to-life colours, realistic fabric weave and metal textures, small natural imperfections such as dust, creases, scuffs and fingerprints, slight film grain, documentary / editorial photography style, unretouched look. Not CGI, not 3D render, not illustration, not cartoon, no plastic or overly smooth surfaces, no extra fingers, no distorted hands, no text, no logos, no watermark.
+
+Midjourney users: add `--style raw --v 6 --ar 4:5` (change the ratio per image).
+
 ---
 
 ## A. Website sections
