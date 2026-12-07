@@ -5,7 +5,7 @@ import type { SettingKey } from "./services/settings-defaults";
 import { listCategoriesWithCounts } from "./services/products";
 
 /** Bump when settings defaults gain new fields so cached merges are rebuilt. */
-const SETTINGS_SCHEMA_VERSION = "2";
+const SETTINGS_SCHEMA_VERSION = "3";
 
 export const cachedSettings = <K extends SettingKey>(keys: K[]) =>
   unstable_cache(() => getSettings(keys), ["settings", SETTINGS_SCHEMA_VERSION, ...keys], { tags: ["settings"], revalidate: 300 })();

@@ -70,7 +70,7 @@ export const defaultHome = {
       "From custom-logo workwear to precision industrial components, Janlunar Industries manufactures at scale with the quality control global buyers demand.",
     primaryCta: { label: "Explore Products", href: "/products" },
     secondaryCta: { label: "Request a Quote", href: "/request-quote" },
-    image: "",
+    image: "/images/home-hero.jpg",
     stats: [
       { value: "500+", label: "Product configurations" },
       { value: "24h", label: "Quotation response" },
@@ -88,7 +88,7 @@ export const defaultHome = {
     title: "Manufacturing expertise from concept to container",
     description:
       "Our integrated facilities cover cutting, stitching, printing, embroidery, machining and finishing — so your order moves through one accountable partner.",
-    image: "",
+    image: "/images/home-capabilities.jpg",
     items: [
       { icon: "factory", title: "In-house production", description: "Dedicated lines for garments, PPE and machined parts with documented processes." },
       { icon: "palette", title: "Custom branding", description: "Logo embroidery, screen printing, heat transfer, laser engraving and private labelling." },
@@ -110,7 +110,7 @@ export const defaultHome = {
     title: "Need a product made your way?",
     description:
       "Upload your logo, choose materials, colours and sizes, and tell us your quantities. Our team will prepare a tailored quotation.",
-    image: "",
+    image: "/images/home-custom-cta.jpg",
     buttonLabel: "Start a Custom Inquiry",
     buttonHref: "/request-quote",
   },
@@ -148,13 +148,13 @@ export const defaultAbout = {
     title: "Manufacturing with precision, partnership and pride",
     subtitle:
       "Janlunar Industries is a B2B manufacturer serving businesses that need dependable products, custom branding and consistent bulk supply.",
-    image: "",
+    image: "/images/about-hero-bg.jpg",
   },
   intro: {
     title: "Who we are",
     body:
       "<p>Janlunar Industries designs and manufactures industrial workwear, personal protective equipment and engineered components for companies around the world.</p><p>We combine skilled craftsmanship with modern production equipment to deliver products that perform in demanding environments — and carry your brand with pride.</p>",
-    image: "",
+    image: "/images/about-intro.jpg",
   },
   history: {
     title: "Our journey",

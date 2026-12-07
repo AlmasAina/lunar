@@ -226,10 +226,7 @@ async function main() {
     });
   }
 
-  const hero = await storeImage("home-hero", ART.hero(PALETTES.black), "Janlunar Industries products");
-  const about = await storeImage("about-intro", ART.coverall(PALETTES.orange, 1), "Janlunar Industries manufacturing");
-  await prisma.setting.upsert({ where: { key: "home" }, update: {}, create: { key: "home", value: { hero: { image: hero } } } });
-  await prisma.setting.upsert({ where: { key: "about" }, update: {}, create: { key: "about", value: { intro: { image: about } } } });
+  // Home & About photos default to the real images in public/images (see settings-defaults.ts)
 
   const faqs = [
     ["Do you display prices on the website?", "No. Every B2B order is quoted individually based on quantity, materials, customization and delivery. Use Request a Quote and our team will send a formal quotation."],
