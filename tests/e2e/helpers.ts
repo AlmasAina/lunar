@@ -32,3 +32,18 @@ export async function login(page: Page) {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/admin$/);
 }
+
+/** Create a quote inquiry (with a small PNG logo) through the public API. */
+export async function createInquiryWithLogo(request: import("@playwright/test").APIRequestContext, company: string) {
+  const f = await fixtures();
+  const { readFileSync } = await import("fs");
+  const png = readFileSync(f.png);
+  const init = await (await request.post("/api/uploads/init", { data: { purpose: "artwork", name: "logo.png", type: "image/png", size: png.length } })).json();
+  const up = await request.post(init.uploadUrl, { multipart: { ticket: init.ticket, file: { name: "logo.png", mimeType: "image/png", buffer: png } } });
+  if (!up.ok()) throw new Error(`upload failed ${up.status()}`);
+  const res = await request.post("/api/inquiries/quote", {
+    data: { inquiry: { name: "Seeded Buyer", company, email: "seeded@buyer.com", country: "India", productName: "Custom shirts", quantity: 300 }, artworkTickets: [init.ticket] },
+  });
+  if (res.status() !== 201) throw new Error(`quote failed ${res.status()}`);
+  return (await res.json()).reference as string;
+}

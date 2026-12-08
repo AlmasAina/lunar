@@ -179,7 +179,7 @@ async function main() {
   const cats: Record<string, string> = {};
   for (const [i, c] of catDefs.entries()) {
     const image = await storeImage(`category-${c.slug}`, ART[c.art](PALETTES[c.pal], 1), c.name);
-    const row = await prisma.category.create({ data: { name: c.name, slug: c.slug, description: c.description, image, sortOrder: i } });
+    const row = await prisma.category.upsert({ where: { slug: c.slug }, update: { image }, create: { name: c.name, slug: c.slug, description: c.description, image, sortOrder: i } });
     cats[c.slug] = row.id;
   }
 
@@ -213,7 +213,7 @@ async function main() {
 
   const blogCats: Record<string, string> = {};
   for (const [slug, name] of [["workwear-guides", "Workwear Guides"], ["branding", "Branding & Customization"], ["industrial-components", "Industrial Components"]]) {
-    blogCats[slug] = (await prisma.blogCategory.create({ data: { slug, name } })).id;
+    blogCats[slug] = (await prisma.blogCategory.upsert({ where: { slug }, update: {}, create: { slug, name } })).id;
   }
   for (const post of POSTS) {
     const img = await storeImage(`blog-${post.slug}`, ART[post.art](PALETTES[post.pal], 2), post.title);

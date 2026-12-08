@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { fixtures, login, uid, ADMIN } from "./helpers";
+import { fixtures, login, uid, ADMIN, createInquiryWithLogo } from "./helpers";
 
 test.describe("admin", () => {
   test("login rejects bad credentials, protects routes and logs out", async ({ page }) => {
@@ -175,8 +175,10 @@ test.describe("admin", () => {
   });
 
   test("inquiries can be viewed with files and status updated", async ({ page }) => {
+    const company = `Status Co ${uid()}`;
+    await createInquiryWithLogo(page.request, company);
     await login(page);
-    await page.goto("/admin/inquiries");
+    await page.goto(`/admin/inquiries?q=${encodeURIComponent(company)}`);
     await page.getByTestId("inquiry-row").first().getByRole("link").first().click();
     await expect(page.getByRole("heading", { name: /Inquiry JLI-/ })).toBeVisible();
     await page.getByTestId("status-QUOTED").click();
@@ -186,8 +188,10 @@ test.describe("admin", () => {
   });
 
   test("uploaded artwork is visible to admin only", async ({ page, request }) => {
+    const company = `Artwork Co ${uid()}`;
+    await createInquiryWithLogo(request, company);
     await login(page);
-    await page.goto("/admin/inquiries?q=E2E%20Corp");
+    await page.goto(`/admin/inquiries?q=${encodeURIComponent(company)}`);
     await page.getByTestId("inquiry-row").first().getByRole("link").first().click();
     const file = page.getByTestId("inquiry-file").first();
     await expect(file).toContainText("logo.png");

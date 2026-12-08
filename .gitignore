@@ -4,13 +4,13 @@ out
 .env
 .env.local
 .env.production
-storage
+/storage
 coverage
 test-results
 playwright-report
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
-storage-test
+/storage-test
 tests/e2e/.fixtures
 .neon
